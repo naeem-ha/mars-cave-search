@@ -6,6 +6,17 @@ against the Mars Global Cave Candidate Catalog, and flag the candidates HiRISE h
 First test region: Arsia Mons and its flanks (Tharsis), 16 CTX mosaic tiles (lon 128–112° W, lat 16° S–0°),
 5 m/px.
 
+**First results (Arsia Mons, 0.6% of Mars):**
+- On tiles it never trained on, the model finds **50% of the 504 catalogued cave candidates** while keeping one
+  detection per 375 km². The same detector at random points scores 0.2%.
+- HiRISE has already photographed 21 of its top 500 candidates outside the catalog. By eye, **7 look like collapse
+  pits the catalog doesn't list** (3 clear, 4 probable; first calls, pending review).
+
+![Uncatalogued pits: CTX as the model saw it, and HiRISE](outputs/figures/arsia_hirise_pairs.png)
+
+*Top: CTX at 5 m/px as the model saw it (320 m across). Bottom: HiRISE after matching (the two disagree by
+100–700 m), with size and distance to the nearest catalog entry.*
+
 ## Results: Arsia Mons
 
 - **Region:** 16 CTX mosaic tiles, 897,037 km² of valid imagery at 5 m/px.
@@ -72,8 +83,6 @@ offsets, image targets and notes are in `outputs/arsia_hirise_check.csv`; every 
 | Shallow hollow | 5 | 11, 22, 24, 279, 467 |
 | Trough segment | 1 | 216 |
 | At an image edge, not checkable | 1 | 241 |
-
-![HiRISE pairs](outputs/figures/arsia_hirise_pairs.png)
 
 - **7 pits are not in the catalog** (3 clear, 4 probable). Ranks 119, 293 and 465 sit in images aimed at
   something else (a lava channel, a flow contact, a terrain sample). The other four sit in images aimed at pits,
