@@ -4,7 +4,7 @@ This is the driver used for the Dec 7 2026 check (about 3 MB a candidate). For e
 - picks the newest HiRISE RDR covering the candidate (hirise_obs in outputs/<region>_candidates_top500.csv);
 - reads a 1 km view at about 1 m/px around the CTX position;
 - matches the 64 x 64 px CTX crop the model scored inside that view, resampled to 5 m/px, by normalised
-  cross-correlation (CTX and HiRISE disagree by 100-700 m here), skipping windows more than 5% no-data;
+  cross-correlation (CTX and HiRISE disagree by 30-205 m here), skipping windows more than 5% no-data;
 - reads a full-resolution window around the matched position (2.4 x the CTX diameter, at least 160 m);
 - writes b<rank>_1km.png, b<rank>_full.png/.npy, b<rank>_pair.png and batch_info.json (offset, best and
   runner-up NCC, MB fetched) to --out.
@@ -35,15 +35,20 @@ from marscaves import hiread as H  # noqa: E402
 from marscaves.common import OUT, WORK  # noqa: E402
 
 warnings.filterwarnings("ignore")
-R = 3396190.0  # Mars radius of the HiRISE RDR projection, m
 CAP_TOTAL, CAP_ONE = 70e6, 8e6
 
 
 def pix(kv, lon, lat):
-    """0-based (col, row) in an equirectangular RDR, from its PDS label keywords."""
-    x = R * math.radians(lon % 360 - kv["CENTER_LONGITUDE"]) * math.cos(math.radians(kv["CENTER_LATITUDE"]))
+    """0-based (col, row) in an equirectangular RDR, from its PDS label keywords.
+
+    Each image is projected on a sphere with the local radius of Mars at the projection's centre latitude, which the
+    label gives in km as A_AXIS_RADIUS (PDS catalog file DSMAP.CAT). Until Dec 27 2026 this used the equatorial radius,
+    3,396.19 km, for every image and looked up to 660 m too far east here.
+    """
+    r = kv["A_AXIS_RADIUS"] * 1000
+    x = r * math.radians(lon % 360 - kv["CENTER_LONGITUDE"]) * math.cos(math.radians(kv["CENTER_LATITUDE"]))
     return (x / kv["MAP_SCALE"] + kv["SAMPLE_PROJECTION_OFFSET"],
-            kv["LINE_PROJECTION_OFFSET"] - R * math.radians(lat) / kv["MAP_SCALE"])
+            kv["LINE_PROJECTION_OFFSET"] - r * math.radians(lat) / kv["MAP_SCALE"])
 
 
 def stretch(a):

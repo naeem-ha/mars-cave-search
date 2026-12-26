@@ -6,7 +6,7 @@ How the check was done (Dec 7 2026):
 - HiRISE windows were read with src/marscaves/hiread.py, which fetches only the JPEG 2000 packets covering a
   window (about 3 MB per candidate instead of 275-674 MB per image), and saved as stretched PNGs in
   outputs/hirise/.
-- The CTX mosaic and HiRISE disagree by 100-700 m here, so each CTX crop was matched to its HiRISE view by
+- The CTX mosaic and HiRISE disagree by 30-205 m here, so each CTX crop was matched to its HiRISE view by
   normalised cross-correlation first (offsets are in the CSV).
 - Labels are calls by eye from the HiRISE views (pit = clear collapse pit, pit? = probable, bowl = pit or impact
   crater, can't tell; crater; shallow = shallow hollow; other; edge = not checkable). A shadow only shows a wall
@@ -73,7 +73,8 @@ def pairs_figure(df, ctx, dst):
                             fontweight="bold" if clear else None)
         axs[1, j].imshow(hirise_crop(r), cmap="gray", vmin=0, vmax=255, interpolation="lanczos")
         size = str(r.size_m_hirise).replace("x", "×")
-        axs[1, j].set_xlabel(f"{size} m, {r.d_catalog_km:.0f} km", fontsize=6.5, labelpad=2)
+        km = f"{r.d_catalog_km:.0f}" if r.d_catalog_km >= 10 else f"{r.d_catalog_km:.1f}"
+        axs[1, j].set_xlabel(f"{size} m, {km} km", fontsize=6.5, labelpad=2)
     for ax in axs.ravel():
         ax.set_xticks([])
         ax.set_yticks([])
