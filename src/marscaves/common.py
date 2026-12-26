@@ -76,11 +76,18 @@ def local_xy(lon, lat, lon_ref, lat_ref):
     return x, y
 
 
-def xy_metres(lon, lat):
-    """Global equirectangular metres (true scale along each axis at the point's latitude band).
+def xyz_metres(lon, lat):
+    """Positions on the sphere in metres, one row (x, y, z) per point, for neighbour searches.
 
-    Good enough for neighbour searches inside a 16x16 degree region near the equator.
+    The straight line between two rows is the distance on the ground to within 1 cm up to 10 km. (Until Dec 27 2026
+    this was longitude x cos(latitude) and latitude, which measured 1,000 m as 739 to 1,354 m here: moving north
+    also moved a point sideways.)
     """
-    lon = np.asarray(lon, float)
-    lat = np.asarray(lat, float)
-    return np.radians(lon) * MARS_R * np.cos(np.radians(lat)), np.radians(lat) * MARS_R
+    lo, la = np.radians(np.asarray(lon, float)), np.radians(np.asarray(lat, float))
+    return MARS_R * np.c_[np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)]
+
+
+def ground_share(lat_south, lat_north):
+    """Ground area as a share of map area for a band of the mosaic. The map draws every row as long as the equator."""
+    a, b = math.radians(lat_south), math.radians(lat_north)
+    return (math.sin(b) - math.sin(a)) / (b - a)

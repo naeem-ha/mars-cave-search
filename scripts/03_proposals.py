@@ -12,6 +12,7 @@ Usage: python -I scripts/03_proposals.py --region arsia [--tiles ...] [--workers
 """
 import argparse
 import json
+import math
 import queue
 import shutil
 import sys
@@ -26,7 +27,7 @@ import rasterio
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from marscaves import detect  # noqa: E402
-from marscaves.common import (MARS_R, TILE_URL, WORK, WORKROOT, load_catalog, load_region,  # noqa: E402
+from marscaves.common import (MARS_R, TILE_URL, WORK, WORKROOT, ground_share, load_catalog, load_region,  # noqa: E402
                               tile_tif, tile_vsizip, tile_zip)
 from marscaves.diskwatch import DiskWatch, DriveTrouble  # noqa: E402
 from marscaves.fetch import download  # noqa: E402
@@ -40,7 +41,7 @@ def process_tile(name, src, out_dir: Path, pool, on_chunk=None):
     frames, n_valid, n_crops = [], 0, 0
     cut = {"props_cut": 0, "blocks_props_capped": 0, "crops_cut": 0, "blocks_crops_capped": 0}
     with rasterio.open(src) as ds, open(out_dir / "crops.u8", "wb") as fcrops:
-        T, W = ds.transform, ds.width
+        T, W, H = ds.transform, ds.width, ds.height
         for r0, buf_r0, buf in detect.iter_bands(ds, on_chunk=on_chunk):
             jobs = []
             for c0 in range(0, W, detect.BLOCK):
@@ -67,7 +68,9 @@ def process_tile(name, src, out_dir: Path, pool, on_chunk=None):
     df["lon"] = np.degrees((T.c + (df.col + 0.5) * T.a) / MARS_R)  # planetocentric, like the catalog
     df["lat"] = np.degrees((T.f + (df.row + 0.5) * T.e) / MARS_R)
     df.to_csv(out_dir / "props.csv", index=False, float_format="%.5f")
-    meta = {"tile": name, "source": str(src), "valid_km2": n_valid * abs(T.a * T.e) / 1e6, "n_props": len(df),
+    south, north = math.degrees((T.f + T.e * H) / MARS_R), math.degrees(T.f / MARS_R)
+    map_km2 = n_valid * abs(T.a * T.e) / 1e6
+    meta = {"tile": name, "source": str(src), "map_km2": map_km2, "ground_km2": map_km2 * ground_share(south, north), "n_props": len(df),
             "n_crops": n_crops, "crop_shape": [detect.CROP, detect.CROP], "seconds": round(time.time() - t0, 1),
             **cut, "transform": list(T)[:6], "params": detect.PARAMS}
     (out_dir / "meta.json").write_text(json.dumps(meta, indent=1))
@@ -141,7 +144,7 @@ def main():
                 watch.check(f"before {name}")
                 meta = process_tile(name, src, WORK / name, pool, on_chunk=e_check)
                 print(f"{name}: {meta['n_props']:,} proposals, {meta['n_crops']:,} crops, "
-                      f"{meta['valid_km2']:,.0f} km2, {meta['seconds']:.0f}s (from E:); drive {watch.check()}",
+                      f"{meta['ground_km2']:,.0f} km2, {meta['seconds']:.0f}s (from E:); drive {watch.check()}",
                       flush=True)
             for item in iter(q.get, None):
                 name, staged = item
@@ -153,7 +156,7 @@ def main():
                 copy_to_e(staged, tile_zip(name), watch)
                 slots.release()
                 print(f"{name}: {meta['n_props']:,} proposals, {meta['n_crops']:,} crops, "
-                      f"{meta['valid_km2']:,.0f} km2, {meta['seconds']:.0f}s; zip moved to E:; drive {watch.last}",
+                      f"{meta['ground_km2']:,.0f} km2, {meta['seconds']:.0f}s; zip moved to E:; drive {watch.last}",
                       flush=True)
     except DriveTrouble as e:
         stop.set()

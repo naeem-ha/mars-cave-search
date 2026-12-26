@@ -29,7 +29,7 @@ from scipy.spatial import cKDTree  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from marscaves import detect  # noqa: E402
 from marscaves.common import (MARS_R, OUT, WORK, load_catalog, load_region, tile_tif, tile_vsizip,  # noqa: E402
-                              xy_metres)
+                              xyz_metres)
 from marscaves.diskwatch import DiskWatch  # noqa: E402
 from marscaves.hirise import Coverage, fetch_footprints  # noqa: E402
 
@@ -118,18 +118,19 @@ def main():
         inside |= ((cat.lon >= t["lon0"]) & (cat.lon < t["lon0"] + 4) & (cat.lat >= t["lat0"]) &
                    (cat.lat < t["lat0"] + 4)).values
     cat = cat[inside].reset_index(drop=True)
-    df["x"], df["y"] = xy_metres(df.lon.values, df.lat.values)
-    cx, cy = xy_metres(cat.lon.values, cat.lat.values)
-    d_cat, _ = cKDTree(np.c_[cx, cy]).query(np.c_[df.x, df.y])
+    prop_xyz = xyz_metres(df.lon.values, df.lat.values)
+    cat_xyz = xyz_metres(cat.lon.values, cat.lat.values)
+    d_cat, _ = cKDTree(cat_xyz).query(prop_xyz)
     new = df[(d_cat > NEW_R) & df.triage.notna()].sort_values("triage", ascending=False).reset_index(drop=True)
     # greedy grouping of chains
-    tree = cKDTree(np.c_[new.x, new.y])
+    new_xyz = xyz_metres(new.lon.values, new.lat.values)
+    tree = cKDTree(new_xyz)
     taken = np.zeros(len(new), bool)
     keep, chain = [], []
     for i in range(len(new)):
         if taken[i]:
             continue
-        nb = tree.query_ball_point([new.x[i], new.y[i]], NMS_R)
+        nb = tree.query_ball_point(new_xyz[i], NMS_R)
         taken[nb] = True
         keep.append(i)
         chain.append(len(nb))
@@ -152,11 +153,11 @@ def main():
     # catalog examples: found and missed at the triage score's recall-0.5 operating point
     m = json.loads((OUT / f"{args.region}_triage_metrics.json").read_text())
     thr = m["operating_points"]["0.5"]["threshold"]
-    tree_all = cKDTree(np.c_[df.x, df.y])
+    tree_all = cKDTree(prop_xyz)
     s = df.triage.values
     found = []
-    for x, y in zip(cx, cy):
-        idx = tree_all.query_ball_point([x, y], m["radius_m"])
+    for p in cat_xyz:
+        idx = tree_all.query_ball_point(p, m["radius_m"])
         found.append(bool(idx) and np.nanmax(s[idx]) >= thr)
     cat["found"] = found
     rng = np.random.default_rng(0)

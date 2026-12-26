@@ -61,7 +61,7 @@ def main():
     ax.set_ylim(0, 1)
     ax.set_xlabel("Detections kept, per 100 km² (log scale)")
     ax.set_ylabel(f"Share of the {meta['n_catalog']} catalog entries found")
-    ax.set_title(f"Arsia Mons, Mars: CTX mosaic (5 m/px), {meta['valid_km2']:,.0f} km², "
+    ax.set_title(f"Arsia Mons, Mars: CTX mosaic (5 m/px), {meta['ground_km2']:,.0f} km², "
                  f"match radius {meta['radius_m']:.0f} m", fontsize=9)
     ax.grid(alpha=0.3, which="both")
     ax.legend(fontsize=7.5, loc="upper left")

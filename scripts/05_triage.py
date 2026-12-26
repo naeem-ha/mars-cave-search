@@ -23,7 +23,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from marscaves.common import WORK, load_catalog, load_region, xy_metres  # noqa: E402
+from marscaves.common import WORK, load_catalog, load_region, xyz_metres  # noqa: E402
 
 FEATS = ["log_area", "elong", "fill", "rel_min", "rel_mean", "drop_rel", "th_rel", "log_tex", "drop_tex"]
 TEX_FLOOR = 4.0  # as in marscaves.detect (imported here would pull in rasterio, which the GPU venv lacks)
@@ -85,7 +85,7 @@ def load_region_pool(region, radius):
     df["log_tex"] = np.log(df.tex.clip(lower=1))
     df["drop_tex"] = drop / df.tex.clip(lower=TEX_FLOOR)
     df["sbasic"] = drop * np.sqrt(df.area_px)
-    df["x"], df["y"] = xy_metres(df.lon.values, df.lat.values)
+    prop_xyz = xyz_metres(df.lon.values, df.lat.values)
     # labels
     from scipy.spatial import cKDTree
     names = {n for n, _ in tiles}
@@ -94,14 +94,14 @@ def load_region_pool(region, radius):
     for t in reg_t:
         m |= (cat.lon >= t["lon0"]) & (cat.lon < t["lon0"] + 4) & (cat.lat >= t["lat0"]) & (cat.lat < t["lat0"] + 4)
     cat = cat[m].reset_index(drop=True)
-    cx, cy = xy_metres(cat.lon.values, cat.lat.values)
-    tree = cKDTree(np.c_[df.x, df.y])
+    cat_xyz = xyz_metres(cat.lon.values, cat.lat.values)
+    tree = cKDTree(prop_xyz)
     df["label"] = -1
     pos = set()
-    for idx in tree.query_ball_point(np.c_[cx, cy], radius):
+    for idx in tree.query_ball_point(cat_xyz, radius):
         if idx:
             pos.add(df.index[idx][np.argmax(df.sbasic.values[idx])])
-    d_cat, _ = cKDTree(np.c_[cx, cy]).query(np.c_[df.x, df.y])
+    d_cat, _ = cKDTree(cat_xyz).query(prop_xyz)
     df.loc[d_cat > 2000, "label"] = 0
     df.loc[list(pos), "label"] = 1
     return df, crops, tiles
