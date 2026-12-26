@@ -8,18 +8,21 @@ First test region: Arsia Mons and its flanks (Tharsis), 16 CTX mosaic tiles (lon
 
 **First results (Arsia Mons, 0.6% of Mars):**
 - On tiles it never trained on, the model finds **50% of the 504 catalogued cave candidates** while keeping one
-  detection per 375 km². The same detector at random points scores 0.2%.
+  detection per 371 km². The same detector at random points scores 0.2%.
 - HiRISE has already photographed 21 of its top 500 candidates outside the catalog. By eye, **7 look like collapse
   pits the catalog doesn't list** (3 clear, 4 probable; first calls, pending review).
+
+**Corrected on December 27, 2026.** Four mistakes in the code changed some numbers on this page. The main result
+barely moved: see [Corrections](#corrections-december-27-2026).
 
 ![Uncatalogued pits: CTX as the model saw it, and HiRISE](outputs/figures/arsia_hirise_pairs.png)
 
 *Top: CTX at 5 m/px as the model saw it (320 m across). Bottom: HiRISE after matching (the two disagree by
-100–700 m), with size and distance to the nearest catalog entry.*
+30–205 m), with size and distance to the nearest catalog entry.*
 
 ## Results: Arsia Mons
 
-- **Region:** 16 CTX mosaic tiles, 897,037 km² of valid imagery at 5 m/px.
+- **Region:** 16 CTX mosaic tiles, 885,422 km² of ground with valid imagery, at 5 m/px.
 - **Ground truth:** the 504 Mars Global Cave Candidate Catalog (MGC3) entries in the region.
 - **Scoring:** every learned score below comes from a model that never saw the tile it scored.
 
@@ -27,34 +30,34 @@ First test region: Arsia Mons and its flanks (Tharsis), 16 CTX mosaic tiles (lon
 
 | Detections kept, per 100 km² | Detections over the region | Catalog entries found | Random points hit (chance) |
 |---|---|---|---|
-| 0.1 | 849 | 34% | 0.10% |
-| 0.3 | 2,388 | 50% | 0.20% |
-| 1 | 8,705 | 64% | 0.75% |
-| 3 | 24,501 | 72% | 1.85% |
-| 10 | 89,323 | 78% | 6.60% |
+| 0.1 | 849 | 34% | 0.06% |
+| 0.3 | 2,388 | 50% | 0.17% |
+| 1 | 8,705 | 63% | 0.72% |
+| 3 | 24,501 | 71% | 2.01% |
+| 10 | 78,485 | 77% | 5.97% |
 
 - **Classical scores alone are weak at small budgets.** None finds more than 4% of catalog entries at 1 detection per 100 km², or more than 27% at 10 (darkness alone does best at those budgets; the texture score only below about 1). Arsia's rough lava and ridged deposits are full of dark, pit-sized shadows. Stage 1 still has a proposal within 500 m of 98% of catalog entries, so it works as a candidate generator; the CNN does the separating.
-- **The result holds across folds.** At 1 detection per 100 km², the four held-out folds find 65%, 76%, 59% and 55% of their catalog entries, with chance at 0.6–1.7%.
+- **The result holds across folds.** At 1 detection per 100 km², the four held-out folds find 65%, 76%, 59% and 50% of their catalog entries, with chance at 0.4–1.3%.
 - **It agrees with the catalog's own confidence ranking.** At 1 detection per 100 km² it finds:
 
   | Priority | Found |
   |---|---|
-  | 0 (already imaged by HiRISE) | 82% |
-  | 1 (highest targeting priority) | 73% |
-  | 2 | 62% |
-  | 3 (most ambiguous) | 50% |
+  | 0 (already imaged by HiRISE) | 80% |
+  | 1 (highest targeting priority) | 72% |
+  | 2 | 61% |
+  | 3 (most ambiguous) | 49% |
 
   | Type | n | Found |
   |---|---|---|
   | Lava-tube skylights | 272 | 68% |
-  | Atypical pit craters | 85 | 68% |
-  | Small rimless pits | 73 | 77% |
+  | Atypical pit craters | 85 | 66% |
+  | Small rimless pits | 73 | 75% |
   | Pinholes | 31 | 23% |
 - **HiRISE coverage is thin.** 351 of the 504 catalog entries (70%) lie outside every HiRISE footprint.
 
 **New candidates** (`outputs/arsia_new_candidates.csv`, 60 rows): proposals more than 1 km from every catalog entry, ranked by triage score, with chains within 300 m grouped.
 - 55 of the 60 have never been imaged by HiRISE.
-- They lie a median 20 km from the nearest catalog entry, and 30 are more than 20 km away. Seven are within 5 km and probably extend known pit chains.
+- They lie a median 20 km from the nearest catalog entry, and 31 are more than 20 km away. Seven are within 5 km and probably extend known pit chains.
 - Their dark areas are typically 25–60 m across (median 40 m).
 - Five already sit inside HiRISE images (ranks 8, 11, 22, 24, 31); see the HiRISE check below.
 
@@ -70,13 +73,13 @@ First test region: Arsia Mons and its flanks (Tharsis), 16 CTX mosaic tiles (lon
 `08_candidates.py`: more than 1 km from every catalog entry, at least 300 m apart). 21 of them sit inside existing
 HiRISE images. Each was read with `src/marscaves/hiread.py`, which fetches only the JPEG 2000 packets covering a
 window: 1.3–5 MB a candidate instead of 275–674 MB an image, roughly 70 MB in all. Each CTX crop was then matched
-to its HiRISE view by normalised cross-correlation (the two disagree by 100–700 m here) and labelled by eye. Labels,
-offsets, image targets and notes are in `outputs/arsia_hirise_check.csv`; every pair is on
+to its HiRISE view by normalised cross-correlation (the two disagree by 30–205 m, mostly north–south) and labelled by
+eye. Labels, offsets, image targets and notes are in `outputs/arsia_hirise_check.csv`; every pair is on
 `outputs/figures/arsia_hirise_contact_sheet.png`.
 
 | Label | n | Ranks |
 |---|---|---|
-| Clear collapse pit | 4 | 8 (catalogued as APC072, but listed 3.0 km north), 31, 167, 242 |
+| Clear collapse pit | 4 | 8 (catalogued as APC072, but listed 2.9 km north), 31, 167, 242 |
 | Probable pit | 4 | 119, 293, 340, 465 |
 | Pit or impact crater, can't tell | 4 | 77, 210, 468, 473 |
 | Impact crater | 2 | 174, 248 |
@@ -87,8 +90,8 @@ offsets, image targets and notes are in `outputs/arsia_hirise_check.csv`; every 
 - **7 pits are not in the catalog** (3 clear, 4 probable). Ranks 119, 293 and 465 sit in images aimed at
   something else (a lava channel, a flow contact, a terrain sample). The other four sit in images aimed at pits,
   so the HiRISE team may know them.
-- **None of the 7 is a mislocated catalog entry.** The nearest entries to ranks 31 and 340 (10.2 and 11.7 km
-  away) are detected at their own listed spots. The nearest to rank 242 (APC101–103, 3.2–4.1 km) are 375–520 m
+- **None of the 7 is a mislocated catalog entry.** The nearest entries to ranks 31 and 340 (10.8 and 13.5 km
+  away) are detected at their own listed spots. The nearest to rank 242 (APC101–103, 3.5–3.8 km) are 375–520 m
   pits, and the 2 km HiRISE view around 242 has none. Ranks 119, 167, 293 and 465 have no entry within 15 km.
 - **This is not a random sample.** HiRISE aims at interesting spots, so report counts, not a precision rate.
 - **The labels are first calls by eye** (Dec 7), pending review. A shadow only shows a wall steeper than the sun's
@@ -128,8 +131,8 @@ Known issues:
 3. **Evaluation** (`scripts/04_evaluate.py`). Recall is the share of catalog entries with a kept detection
    within 500 m, plotted against detections kept per 100 km².
    - The radius is wide because catalog positions can be several hundred metres off. Wide circles in busy
-     terrain catch something by luck, so the same detector is also scored at 4,000 random points at least
-     2 km from any catalog entry (the chance curve).
+     terrain catch something by luck, so the same detector is also scored at 100,000 random points spread over
+     the region, at least 2 km from any catalog entry (the chance curve).
 4. **HiRISE coverage** (`scripts/06_hirise.py`, `src/marscaves/hirise.py`). HiRISE RDR footprints come from
    the PDS Orbital Data Explorer. Each candidate is checked: has HiRISE (0.25–0.5 m/px) ever imaged it?
 5. **Candidates** (`scripts/08_candidates.py`). These are proposals more than 1 km from every catalog entry,
@@ -140,7 +143,8 @@ Known issues:
    ranges. `hiread.py` reads the headers, works out which packets cover a window (with a margin at each
    resolution level), fetches just those byte ranges, writes a valid codestream with empty packets elsewhere,
    and decodes it with rasterio. Pixel positions come from the PDS label's equirectangular projection
-   keywords. `11_hirise_check.py` turns the labelled CSV into the pairs figure above and the contact sheet.
+   keywords, with the radius the label gives for that image. `11_hirise_check.py` turns the labelled CSV into the
+   pairs figure above and the contact sheet.
 
 ## Data
 
@@ -173,6 +177,7 @@ python -I scripts/08_candidates.py --region arsia    # outputs/arsia_new_candida
 python -I scripts/09_map.py --region arsia           # outputs/figures/arsia_map.png
 python -I scripts/11a_hirise_fetch.py --region arsia --ranks 77,119  # HiRISE windows (~3 MB a candidate)
 python -I scripts/11_hirise_check.py --region arsia  # pairs figure + contact sheet from arsia_hirise_check.csv
+python tests/known_answers.py                        # small cases with a known answer; needs no data
 ```
 
 `arsia_hirise_check.csv` is written by hand from the fetched views (labels, sizes, notes, crop centres); the
@@ -183,6 +188,28 @@ Windows System log for USB resets and disk errors while it reads or writes the e
 the first sign of trouble (`src/marscaves/diskwatch.py`).
 
 Regions are defined in `config/regions.json`.
+
+## Corrections (December 27, 2026)
+
+The first version of this project (up to commit cf71fca, December 16) had four mistakes. The main result
+still holds: at 0.3 detections per 100 km² the model finds 251 of the 504 entries (253 before), against 0.17% at
+random points (0.20% before). The candidate lists hold the same 60 and 500 places.
+
+| Mistake | What was wrong | Before | Now |
+|---|---|---|---|
+| Area | Map pixels were counted as 25 m² everywhere. On the ground they get narrower away from the equator. | 897,037 km² | 885,422 km² |
+| Distances | Positions were turned into metres in a way that moved a point sideways when it moved north. | 1,000 m came out as 739–1,354 m | within 1 cm up to 10 km |
+| Random points | All points of a round were drawn in one tile. | 4,000 points in 2 of the 16 tiles | 100,000 points over all 16 |
+| HiRISE positions | Every image was read with the radius of Mars at the equator. HiRISE uses the local radius at the projection's centre latitude. | up to 660 m off; CTX and HiRISE seemed to disagree by 30–665 m | they disagree by 30–205 m, about 140 m of it north–south |
+
+- The first two were found by running each step on a small case with a known answer. That check missed the last two;
+  they turned up later, while the first two were being corrected. `tests/known_answers.py` now has a case for each.
+- Pit labels are unchanged, because every image was matched by its picture. Two pits (ranks 242 and 340) had to be
+  searched for by hand over a wider view mainly because their positions were off.
+- The model was trained with labels chosen by the old distances and has **not** been retrained.
+- The corrected HiRISE offsets in `outputs/arsia_hirise_check.csv` were worked out from each image's latitude band,
+  without reading the image labels again.
+- Pit sizes are measured on the map, so they are up to 2% too large at 16° S. This was not changed.
 
 ## Caveats
 
